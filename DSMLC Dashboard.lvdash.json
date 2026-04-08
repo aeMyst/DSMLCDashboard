@@ -1,0 +1,355 @@
+{
+  "datasets": [
+    {
+      "name": "36291e73",
+      "displayName": "Event Attendance & Registration",
+      "queryLines": [
+        "SELECT\r\n",
+        "  e.event_name,\r\n",
+        "  e.event_date,\r\n",
+        "  COUNT(CASE WHEN r.registered = TRUE THEN 1 END) AS total_registrations,\r\n",
+        "  SUM(CASE WHEN r.attendance = TRUE THEN 1 ELSE 0 END) AS total_attended,\r\n",
+        "  COUNT(CASE WHEN r.registered = FALSE THEN 1 END) AS not_registered\r\n",
+        "FROM workspace.gold.dim_event e\r\n",
+        "LEFT JOIN workspace.gold.fact_event_registration r\r\n",
+        "  ON r.event_sk = e.event_sk\r\n",
+        "GROUP BY e.event_name, e.event_date, e.event_sk\r\n",
+        "ORDER BY e.event_date DESC"
+      ],
+      "catalog": "workspace",
+      "schema": "gold"
+    },
+    {
+      "name": "5236f43a",
+      "displayName": "Total Members & Executives",
+      "queryLines": [
+        "SELECT\r\n",
+        "  COUNT(CASE WHEN role_id = 1 THEN 1 END) AS num_members,\r\n",
+        "  COUNT(CASE WHEN role_id != 1 THEN 1 END) AS num_executives\r\n",
+        "FROM workspace.gold.dim_member"
+      ]
+    },
+    {
+      "name": "7ed00c95",
+      "displayName": "DSMLC Growth Rate (Only Current Year)",
+      "queryLines": [
+        "SELECT\r\n",
+        "  join_date,\r\n",
+        "  COUNT(member_sk) AS members_joined\r\n",
+        "FROM workspace.gold.dim_member\r\n",
+        "WHERE YEAR(join_date) = YEAR(CURRENT_DATE)\r\n",
+        "GROUP BY join_date\r\n",
+        "ORDER BY join_date ASC"
+      ]
+    },
+    {
+      "name": "01dd7392",
+      "displayName": "(WIP) Member's Major",
+      "queryLines": [
+        "SELECT\r\n",
+        "  major,\r\n",
+        "  COUNT(member_sk) AS member_count\r\n",
+        "FROM workspace.gold.dim_member\r\n",
+        "GROUP BY major\r\n",
+        "ORDER BY member_count DESC"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "6ff345ab",
+      "displayName": "DSMLC Dashboard",
+      "layout": [
+        {
+          "widget": {
+            "name": "db4684cd",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "36291e73",
+                  "fields": [
+                    {
+                      "name": "event_name",
+                      "expression": "`event_name`"
+                    },
+                    {
+                      "name": "sum(total_attended)",
+                      "expression": "SUM(`total_attended`)"
+                    },
+                    {
+                      "name": "sum(total_registrations)",
+                      "expression": "SUM(`total_registrations`)"
+                    },
+                    {
+                      "name": "sum(not_registered)",
+                      "expression": "SUM(`not_registered`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "event_name",
+                  "axis": {
+                    "labelAngle": 0
+                  },
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fields": [
+                    {
+                      "fieldName": "sum(total_attended)",
+                      "displayName": "Total Attendance"
+                    },
+                    {
+                      "fieldName": "sum(total_registrations)",
+                      "displayName": "Total Registrations"
+                    },
+                    {
+                      "fieldName": "sum(not_registered)",
+                      "displayName": "Total Attendance w/o Registration"
+                    }
+                  ],
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "hideGrid": false,
+                    "hideLabels": true,
+                    "hideTitle": false
+                  },
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "color": {
+                  "legend": {
+                    "hideTitle": false,
+                    "position": "right"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total # of Attendees Per Event",
+                "headerAlignment": "center"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "225a9336",
+            "queries": [
+              {
+                "name": "dashboards/01f0aafd71e217f6b5905ba313741928/datasets/01f0aafd9865127da24d68980df1ce6b_event_name",
+                "query": {
+                  "datasetName": "36291e73",
+                  "fields": [
+                    {
+                      "name": "event_name",
+                      "expression": "`event_name`"
+                    },
+                    {
+                      "name": "event_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "event_name",
+                    "queryName": "dashboards/01f0aafd71e217f6b5905ba313741928/datasets/01f0aafd9865127da24d68980df1ce6b_event_name"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Choose Event"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "acd129c1",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "5236f43a",
+                  "fields": [
+                    {
+                      "name": "num_members",
+                      "expression": "`num_members`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "num_members"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total Members\n"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "19410294",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "5236f43a",
+                  "fields": [
+                    {
+                      "name": "num_executives",
+                      "expression": "`num_executives`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "num_executives"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total Executives"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "12f87802",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "7ed00c95",
+                  "fields": [
+                    {
+                      "name": "monthly(join_date)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `join_date`)"
+                    },
+                    {
+                      "name": "sum(members_joined)",
+                      "expression": "SUM(`members_joined`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(join_date)",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Date"
+                },
+                "y": {
+                  "fieldName": "sum(members_joined)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Total # of New Members"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "DSMLC Growth Per Month"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 3,
+            "width": 2,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "genieSpace": {
+      "isEnabled": false
+    }
+  }
+}
